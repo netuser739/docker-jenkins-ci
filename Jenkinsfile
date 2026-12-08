@@ -76,9 +76,38 @@ pipeline {
     post {
         success {
             echo 'All CI/CD stages completed successfully!'
+
+            emailext(
+                to: 'klim.konoplyov@yandex.ru',
+                subject: "SUCCESS: ${env.JOB_NAME} #${env.BUILD_NUMBER}",
+                body: """
+                    Pipeline completed successfully!
+
+                    Project: ${env.JOB_NAME}
+                    Build: ${env.BUILD_NUMBER}
+                    Status: SUCCESS
+
+                    Build URL: ${env.BUILD_URL}
+                """
+            )
         }
+
         failure {
             echo 'Pipeline failed!'
+
+            emailext(
+                to: 'klim.konoplyov@yandex.ru',
+                subject: "FAILURE: ${env.JOB_NAME} #${env.BUILD_NUMBER}",
+                body: """
+                    Pipeline execution failed!
+
+                    Project: ${env.JOB_NAME}
+                    Build: ${env.BUILD_NUMBER}
+                    Status: FAILURE
+
+                    Build URL: ${env.BUILD_URL}
+                """
+            )
         }
     }
 }
