@@ -1,0 +1,50 @@
+name: Automatic Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run unit tests
+        run: |
+          g++ -std=c++17 tests.cpp calculator.cpp -o tests
+          ./tests
+
+      - name: Build application
+        run: |
+          mkdir -p dist
+          g++ -std=c++17 main.cpp calculator.cpp -o dist/app
+
+      - name: Generate changelog
+        run: |
+          PREVIOUS_TAG=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || true)
+
+          echo "# Changelog" > CHANGELOG.md
+
+          if [ -n "$PREVIOUS_TAG" ]; then
+            git log "$PREVIOUS_TAG"..HEAD --pretty=format:"- %s (%h)" >> CHANGELOG.md
+          else
+            git log --pretty=format:"- %s (%h)" >> CHANGELOG.md
+          fi
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${{ github.ref_name }}" \
+            dist/app CHANGELOG.md \
+            --title "Release ${{ github.ref_name }}" \
+            --notes-file CHANGELOG.md
