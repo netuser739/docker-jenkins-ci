@@ -83,6 +83,30 @@ pipeline {
             }
         }
 
+        stage('Database Migration') {
+            steps {
+                withCredentials([usernamePassword(
+                    credentialsId: 'postgres-credentials',
+                    usernameVariable: 'FLYWAY_USER',
+                    passwordVariable: 'FLYWAY_PASSWORD'
+                )]) {
+                    sh '''
+                        docker build -f Dockerfile.flyway \
+                            -t ci-flyway:$BUILD_NUMBER .
+
+                        set +x
+
+                        docker run --rm \
+                            --network ci-network \
+                            -e FLYWAY_USER \
+                            -e FLYWAY_PASSWORD \
+                            -e FLYWAY_URL=jdbc:postgresql://ci-postgres:5432/calculator_db \
+                            ci-flyway:$BUILD_NUMBER migrate
+                    '''
+                }
+            }
+        }
+
         stage('Deploy') {
             steps {
                 sh '''

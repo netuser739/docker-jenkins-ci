@@ -1,0 +1,5 @@
+FROM redgate/flyway:11
+
+COPY migrations/ /flyway/migrations/
+
+ENV FLYWAY_LOCATIONS=filesystem:/flyway/migrations
