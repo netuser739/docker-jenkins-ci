@@ -7,6 +7,22 @@ pipeline {
     }
 
     stages {
+        stage('Lint') {
+            steps {
+                sh '''
+                    docker build -f Dockerfile.ci --target lint .
+                '''
+            }
+        }
+
+        stage('Unit Tests') {
+            steps {
+                sh '''
+                    docker build --no-cache -f Dockerfile.ci --target unit-tests .
+                '''
+            }
+        }
+
         stage('Build') {
             steps {
                 sh 'docker build -t $IMAGE:$BUILD_NUMBER .'
@@ -42,11 +58,24 @@ pipeline {
                 }
             }
         }
+
+        stage('Deploy') {
+            steps {
+                sh '''
+                    docker rm -f cpp-jenkins-deployed 2>/dev/null || true
+
+                    docker run --name cpp-jenkins-deployed \
+                        $IMAGE:$BUILD_NUMBER
+
+                    docker ps -a --filter name=cpp-jenkins-deployed
+                '''
+            }
+        }
     }
 
     post {
         success {
-            echo 'Docker image successfully published!'
+            echo 'All CI/CD stages completed successfully!'
         }
         failure {
             echo 'Pipeline failed!'

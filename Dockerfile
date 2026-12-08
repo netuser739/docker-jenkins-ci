@@ -2,13 +2,13 @@ FROM debian:bookworm-slim AS builder
 
 RUN apt-get update && \
     apt-get install -y --no-install-recommends g++ && \
-    rm -rf /val/lib/apt/lists/*
+    rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 
-COPY main.cpp .
+COPY main.cpp calculator.cpp calculator.h ./
 
-RUN g++ -std=c++17 main.cpp -o app
+RUN g++ -std=c++17 main.cpp calculator.cpp -o app
 
 FROM debian:bookworm-slim
 
@@ -16,4 +16,4 @@ WORKDIR /app
 
 COPY --from=builder /app/app .
 
-CMD [ "./app" ]
+CMD ["./app"]
