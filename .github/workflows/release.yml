@@ -1,6 +1,6 @@
 name: Automatic Release
 
-"on":
+on:
   push:
     tags:
       - 'v*'
