@@ -15,6 +15,15 @@ pipeline {
             }
         }
 
+        stage('Source Security Scan') {
+            steps {
+                sh '''
+                    docker build --no-cache \
+                        -f Dockerfile.ci --target security .
+                '''
+            }
+        }
+
         stage('Unit Tests') {
             steps {
                 sh '''
@@ -26,6 +35,21 @@ pipeline {
         stage('Build') {
             steps {
                 sh 'docker build -t $IMAGE:$BUILD_NUMBER .'
+            }
+        }
+
+        stage('Image Security Scan') {
+            steps {
+                sh '''
+                    docker run --rm \
+                        -v /var/run/docker.sock:/var/run/docker.sock \
+                        -v trivy-cache:/root/.cache/trivy \
+                        aquasec/trivy:latest image \
+                        --scanners vuln \
+                        --severity HIGH,CRITICAL \
+                        --exit-code 0 \
+                        $IMAGE:$BUILD_NUMBER
+                '''
             }
         }
 

@@ -1,7 +1,7 @@
 FROM debian:bookworm-slim AS tools
 
 RUN apt-get update && \
-    apt-get install -y --no-install-recommends g++ cppcheck && \
+    apt-get install -y --no-install-recommends g++ cppcheck flawfinder && \
     rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
@@ -20,3 +20,7 @@ FROM tools AS unit-tests
 RUN g++ -std=c++17 tests.cpp calculator.cpp -o tests
 
 RUN ./tests
+
+FROM tools AS security
+
+RUN flawfinder --minlevel=3 --error-level=3 .
